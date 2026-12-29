@@ -1,20 +1,67 @@
-# Keep repository metadata and installer/documentation files out of ~.
+# Files that must never be linked into $HOME.
+#
+# IMPORTANT: a .stow-local-ignore file *replaces* Stow's built-in ignore list, it
+# does not extend it (see get_ignore_regexps in Stow.pm). Everything the default
+# list provided is therefore repeated below, then this repository's own rules.
+#
+# Matching rules, from Stow's source:
+#   * a pattern with no "/" is anchored and matched against each file/dir BASENAME
+#   * a pattern containing "/" is matched against the path relative to the package
+#     root, prefixed with "/" (so "^/install\.sh$" is repository-root-only)
+
+# ---- Stow defaults -------------------------------------------------------
 RCS
 .+,v
+
 CVS
 \.\#.+
 \.cvsignore
-\.svn
-_darcs
-\.hg
 \.git
 \.gitignore
 \.gitmodules
+\.svn
+_darcs
+\.hg
+
 .+~
 \#.*\#
+
+# ---- Repository metadata / tooling --------------------------------------
+^/\.stow-global-ignore$
+^/\.github$
+^/\.editorconfig$
+^/\.envrc$
+
+# ---- Documentation (read it in the checkout, not in ~) ------------------
 ^/README\.md$
 ^/LICENSE$
 ^/COPYING$
+^/CHANGELOG\.md$
+^/CONTRIBUTING\.md$
+^/First Aid Help for my dummy and lazy friend\.md$
+^/Firs Aid Help for my dummy and lazy friend\.md$
+
+# ---- Installer / maintenance scripts ------------------------------------
 ^/install\.sh$
 ^/bootstrap\.sh$
-^/Firs Aid Help for my dummy and lazy friend\.md$
+^/uninstall\.sh$
+^/tools$
+^/vendor$
+^/script$
+^/Makefile$
+^/go-packages\.txt$
+
+# ---- Local-only junk ----------------------------------------------------
+^/\.DS_Store$
+^/Thumbs\.db$
+\.swp$
+\.tmp$
+^/\.vscode$
+^/\.idea$
+^/playground$
+^/scratch$
+
+# ---- Runtime state that must not be versioned or linked ----------------
+# Stow links whole top-level directories, so a state file inside .config would
+# land in the git working tree. Anything writable belongs in $XDG_STATE_HOME.
+^/\.config/\.DS_Store$

@@ -1,0 +1,45 @@
+# Go tools installed by install.sh through `go install`.
+#
+# Format - one entry per line:
+#
+#   [required|optional] <module>@<version>
+#
+#   * required   a failure makes the installer exit non-zero
+#   * optional   a failure is reported and the run continues (the default when
+#                no keyword is given)
+#   * `#` starts a comment; text after a `#` on an entry line is ignored
+#   * the @version suffix is mandatory. `go install` refuses a versionless spec
+#     and install.sh deliberately does not guess @latest, so that a re-run is
+#     reproducible and cannot pull a tool out from under a working config.
+#
+# Binaries land in $GOPATH/bin (default ~/go/bin), which install.sh puts on PATH
+# for login shells (/etc/profile.d/90-go.sh), for fish (fish_user_paths universal
+# variables) and for graphical sessions (~/.config/environment.d/90-go.conf).
+#
+# Everything below was verified against upstream tags on 2026-12-29. To bump a
+# pin, check the release page and re-run: ./install.sh --skip-docker
+#
+# Not listed on purpose: lazygit (install.sh already installs the upstream
+# binary, and having two sources for it causes version confusion), fzf and
+# zoxide (both are in the apt/dnf archives).
+
+# ---- Go language server: Neovim LSP config expects gopls on PATH ------------
+required golang.org/x/tools/gopls@v0.25.0
+
+# ---- Formatters / linters ---------------------------------------------------
+# shfmt formats the shell scripts in this repository (see the README's
+# "Verifying changes" section); gofumpt is a stricter gofmt.
+required mvdan.cc/sh/v3/cmd/shfmt@v3.15.0
+optional mvdan.cc/gofumpt@v0.12.0
+optional github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+optional github.com/securego/gosec/v2/cmd/gosec@v2.31.0
+
+# ---- Development loop -------------------------------------------------------
+optional github.com/air-verse/air@v1.68.0
+
+# ---- Terminal tools that complement this config -----------------------------
+# sesh is a fzf/zoxide session switcher; gum builds the rofi-style prompts used
+# by the scripts under .config/rofi.
+optional github.com/joshmedeski/sesh/v2@v2.39.0
+optional charm.land/gum/v2@v2.0.2
+optional github.com/charmbracelet/mods@v1.8.1

@@ -14,5 +14,9 @@ output * bg $HOME/.config/backgrounds/001.jpg fill
 # include custom sway config
 include "${XDG_CONFIG_HOME:-$HOME/.config}/sway/config.d/*.conf"
 
-# include default sway config
-include '$(/usr/libexec/sway/layered-include "/usr/share/sway/config.d/*.conf" "/etc/sway/config.d/*.conf")'
+# include the distribution's default sway drop-ins.
+#
+# Fedora ships a layered-config pre-processor for this; Ubuntu/Debian do not,
+# and referencing it directly makes sway fail the include with "Unable to open
+# file". system-include.sh picks the right form for the running distro.
+include '$("$HOME/.config/sway/scripts/system-include.sh")'
