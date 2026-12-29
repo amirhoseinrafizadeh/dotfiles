@@ -1,0 +1,28 @@
+# Cava configuration for the waybar "custom/cava-internal" module.
+#
+# This file was referenced by ~/.config/waybar/scripts/Cava.sh but never existed
+# in the repository, so the widget printed nothing. Raw ASCII output with a
+# 0-7 range is what the sed pipeline in Cava.sh expects.
+#
+# Package name: cava (Fedora) / cavacore (Ubuntu, provides /usr/bin/cava).
+
+[general]
+# Lower framerate keeps the bar from redrawing too often.
+framerate = 24
+# Width of the visualizer in characters; match this to the space in the bar.
+bars = 12
+# Sample the default output sink through PipeWire's Pulse compatibility layer.
+source = auto
+
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 7
+
+[color]
+# Colors are unused in raw mode; waybar's CSS colors the module.
+
+[smoothing]
+integral = 7
+monstercat = 0.7

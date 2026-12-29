@@ -28,6 +28,7 @@
     // "memory",
     // "disk",
     "group/hardware",
+    "custom/updates",
     "battery",
     "network",
     "idle_inhibitor",

@@ -28,6 +28,7 @@
     // "memory",
     // "disk",
     "group/hardware",
+    "custom/updates",
     "battery",
     "network",
     "idle_inhibitor",
@@ -36,7 +37,7 @@
 
 
     // Load Modules
-    "include": ["~/.config/waybar/modules.json"],
+    "include": ["~/.config/waybar_1/modules.json"],
 
   // Modules configuration
 

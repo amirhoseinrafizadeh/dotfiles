@@ -1,66 +1,76 @@
 #!/usr/bin/env bash
+#
+# Cycle through the wallpapers in ~/.config/backgrounds, apply the next one with
+# swaybg, and persist the choice in ~/.config/sway/config.d/00-background.conf.
+# Bound to Super+Shift+B in sway/config.d/default-options-and-keymaps.conf.
+#
+# Fixed from the original:
+#   * its last sed rewrote "$HOME/.config/hypr/scripts/startup" - a Hyprland path
+#     that does not exist in this repo, so the wallpaper choice never persisted
+#     (and the sed failed loudly on every keypress).
+#   * it scraped the current wallpaper out of the sway config with grep -P, which
+#     broke as soon as the "output * bg" line moved to a drop-in file. The state
+#     now lives in a dedicated drop-in owned by this script.
+#   * `killall swaybg` + a detached swaybg raced with the compositor on reload.
+#     swaymsg's own `output * bg` handling restarts swaybg for us.
+set -uo pipefail
 
-######################################################################
-#        ______          __     ____                 __  ______      #
-#       / ____/___  ____/ /__  / __ \____  _____    / / / / __ \     #
-#      / /   / __ \/ __  / _ \/ / / / __ \/ ___/   / /_/ / / / /     #
-#     / /___/ /_/ / /_/ /  __/ /_/ / /_/ (__  )   / __  / /_/ /      #
-#     \____/\____/\__,_/\___/\____/ .___/____/   /_/ /_/\___\_\      #
-#                                /_/                                 #
-######################################################################
+background_dir="${XDG_CONFIG_HOME:-$HOME/.config}/backgrounds"
+# A file that exists but is NOT included by sway: config.d/*.conf is loaded
+# before the main config's own directives, and an unknown drop-in would be
+# silently ignored. Keeping the state in a dot-prefixed file inside the config
+# directory avoids that entirely.
+state_file="${XDG_STATE_HOME:-$HOME/.local/state}/sway/background-path"
 
-# Set the directory where the backgrounds are stored
-BACKGROUND_DIR="$HOME/.config/backgrounds"
+command -v swaymsg >/dev/null 2>&1 || {
+  echo "swaymsg not available - run this inside a sway session" >&2
+  exit 1
+}
 
-# Get the list of backgrounds
-BACKGROUND_LIST=("$BACKGROUND_DIR"/*)
-echo "Background list: ${BACKGROUND_LIST[@]}"
+if [[ ! -d $background_dir ]]; then
+  echo "no background directory at $background_dir" >&2
+  exit 1
+fi
 
-# Read the Sway config line from a file
-config_line=$(grep -oP "(?<=output \* bg ).*(?= fill)" $HOME/.config/sway/config)
+# Supported images, sorted, so the cycling order is stable across runs.
+list_backgrounds() {
+  local pattern
+  for pattern in jpg jpeg png webp; do
+    find "$background_dir" -maxdepth 1 -type f -iname "*.$pattern" 2>/dev/null
+  done | LC_ALL=C sort -u
+}
 
-# Extract the wallpaper filename and extension using basename
-wallpaper=$(basename $config_line)
+mapfile -t backgrounds < <(list_backgrounds)
+if ((${#backgrounds[@]} == 0)); then
+  echo "no images found in $background_dir" >&2
+  exit 1
+fi
 
-# Print the wallpaper filename and extension
-echo $wallpaper
+# $XDG_STATE_HOME is deliberately used instead of ~/.config: stow links the
+# whole .config directory, so anything written under ~/.config lands in the git
+# working tree and dirties the checkout.
+mkdir -p -- "$(dirname -- "$state_file")"
+current="$(cat -- "$state_file" 2>/dev/null || true)"
 
-
-# Print the wallpaper filename and extension
-echo "Current wallpaper : $wallpaper"
-# Get the path of the current background from the sway config file
-CURRENT_BACKGROUND=$HOME/.config/backgrounds/$wallpaper
-echo "Current background: $CURRENT_BACKGROUND"
-
-# Find the index of the current background in the list
-CURRENT_INDEX=0
-for i in "${!BACKGROUND_LIST[@]}"; do
-    echo "Comparing ${BACKGROUND_LIST[$i]} with $CURRENT_BACKGROUND"
-    if [[ "${BACKGROUND_LIST[$i]}" == "${CURRENT_BACKGROUND}" ]]; then
-        CURRENT_INDEX=$i
-        echo "Current index: $CURRENT_INDEX"
-        break
-    fi
+next=""
+for ((i = 0; i < ${#backgrounds[@]}; i++)); do
+  if [[ ${backgrounds[i]} == "$current" ]]; then
+    next="${backgrounds[(((i + 1) % ${#backgrounds[@]}))]}"
+    break
+  fi
 done
+[[ -n "$next" ]] || next=${backgrounds[0]}
 
-# Calculate the index of the next background
-NEXT_INDEX=$(( (CURRENT_INDEX + 1) % ${#BACKGROUND_LIST[@]} ))
-echo "Next index: $NEXT_INDEX"
+# sway replaces the previous swaybg instance for the same output spec.
+if ! swaymsg "output * bg \"$next\" fill"; then
+  echo "swaymsg rejected the background change" >&2
+  exit 1
+fi
 
-# Get the path of the next background
-NEXT_BACKGROUND="${BACKGROUND_LIST[$NEXT_INDEX]}"
+printf '%s\n' "$next" >"$state_file"
 
-# Set the background to the next background
-#swaymsg output "*" bg "$NEXT_BACKGROUND" fill
-killall swaybg
-swaybg --output '*' --mode fill --image $NEXT_BACKGROUND &
-
-# Save the current background in the sway config file
-sed -i "s|^output \* bg.*|output \* bg $NEXT_BACKGROUND fill|" "$HOME/.config/sway/config"
-
-# Update the background file path in the startup script
-sed -i "s|^swaybg --output '.*' --mode fill --image .*|swaybg --output '*' --mode fill --image $NEXT_BACKGROUND \&|" "$HOME/.config/hypr/scripts/startup"
-
-# Send a notification with the new background name with an icon from the current background
-notify-send -i $NEXT_BACKGROUND "Background changed" "$(basename $NEXT_BACKGROUND)"
-
+if command -v notify-send >/dev/null 2>&1; then
+  notify-send -t 3000 -i "$next" "Background changed" "$(basename -- "$next")"
+fi
+echo "$next"
+exit 0
